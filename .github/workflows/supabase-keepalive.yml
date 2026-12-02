@@ -1,0 +1,43 @@
+name: Supabase keep-alive
+
+# Supabase pauses Free-plan projects that show low activity over 7 days.
+# /v1/public/milestones hits Postgres through the locadora-data Worker, so one
+# call a day counts as user database activity and keeps the project awake.
+on:
+  schedule:
+    - cron: "17 6 * * *" # 03:17 America/Sao_Paulo
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Touch the database through the data Worker
+        env:
+          ENDPOINT: https://locadora-data.willstartpage.workers.dev/v1/public/milestones
+        run: |
+          set -u
+          code=000
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o body.json -w '%{http_code}' --max-time 30 "$ENDPOINT") || code=000
+            if [ "$code" = "200" ]; then
+              break
+            fi
+            echo "attempt $attempt: HTTP $code"
+            sleep 20
+          done
+          echo "HTTP $code"
+          head -c 300 body.json 2>/dev/null || true
+          echo
+          if [ "$code" != "200" ]; then
+            echo "::error::keep-alive failed: the data Worker did not answer 200 (Supabase paused, or the Worker is down)"
+            exit 1
+          fi
