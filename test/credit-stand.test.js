@@ -151,6 +151,16 @@ test('applying the browse menu leaves a credit stand instead of pinning the pers
   assert.match(functionBody(app, 'function backToAisle()'), /if \(!leaveCreditStand\(\)\) return;/);
 });
 
+test('the 3D plaque never writes the credit-stand label as an invalid aisle index', () => {
+  // On a credit stand the plaque's genre field shows the stand label, which matches no aisle
+  // genre; -1 used to be persisted to state.genreIndex and broke every later shelf load.
+  assert.match(app, /function normalizeGenreIndex\(value\) \{\s*const index = Number\(value\);\s*return Number\.isInteger\(index\) && index >= 0 && index < genres\.length \? index : 0;/);
+  assert.match(app, /genreIndex: normalizeGenreIndex\(localStorage\.getItem\('locadora\.genre'\)\)/);
+  assert.match(functionBody(app, 'function selectGenre(index, reload = true)'), /state\.genreIndex = normalizeGenreIndex\(index\);/);
+  assert.match(app, /const genreChanged = genreIndex !== -1 && genreIndex !== state\.genreIndex;/);
+  assert.match(app, /if \(genreIndex !== -1\) selectGenre\(genreIndex, false\);/);
+});
+
 test('the clickable credit index is reachable in both viewers', () => {
   // The 3D inspector draws its credits on the tape texture, so the DOM index must float over the
   // stage instead of landing below a full-height canvas inside an overflow:hidden dialog.

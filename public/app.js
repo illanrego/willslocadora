@@ -50,6 +50,13 @@
     return SORT_OPTIONS.includes(value) ? value : 'relevance';
   }
 
+  // A stored or computed aisle index must name a real aisle; -1 (or garbage) would crash
+  // loadShelf/immersiveVisuals on genres[index].xxx and leave the shelf stuck on its last render.
+  function normalizeGenreIndex(value) {
+    const index = Number(value);
+    return Number.isInteger(index) && index >= 0 && index < genres.length ? index : 0;
+  }
+
   // Year is a person-stand order (a filmography reads well chronologically); a genre aisle keeps
   // relevance or rating, so the year choice is stripped from that context.
   function sortOptionsForContext() {
@@ -90,7 +97,7 @@
   const state = {
     locale: normalizeLocale(localStorage.getItem('locadora.locale') || 'pt-BR'),
     year: clampStoreYear(localStorage.getItem('locadora.year') || 1999),
-    genreIndex: Number(localStorage.getItem('locadora.genre')) || 0,
+    genreIndex: normalizeGenreIndex(localStorage.getItem('locadora.genre')),
     type: 'movie',
     providers: (() => { try { const saved = JSON.parse(localStorage.getItem('locadora.providers') || '[]'); return Array.isArray(saved) ? saved.filter((id) => ['netflix', 'prime-video', 'max', 'disney-plus', 'globoplay', 'paramount-plus', 'apple-tv-plus', 'mubi', 'crunchyroll'].includes(id)).sort() : []; } catch { const legacy = localStorage.getItem('locadora.provider'); return ['netflix', 'prime-video'].includes(legacy) ? [legacy] : []; } })(),
     providerPreferenceSet: localStorage.getItem('locadora.providers') !== null || localStorage.getItem('locadora.provider') !== null,
@@ -956,10 +963,10 @@
   }
 
   function selectGenre(index, reload = true) {
-    state.genreIndex = index;
-    localStorage.setItem('locadora.genre', index);
-    $('#genre-select').value = String(index);
-    $('#immersive-genre-select').value = String(index);
+    state.genreIndex = normalizeGenreIndex(index);
+    localStorage.setItem('locadora.genre', state.genreIndex);
+    $('#genre-select').value = String(state.genreIndex);
+    $('#immersive-genre-select').value = String(state.genreIndex);
     if (reload) loadShelf();
   }
 
@@ -1378,14 +1385,17 @@
         plaqueOptions: { genres: genres.map(genreLabel), go: t('go'), allYears: t('allYears'), allProviders: state.locale === 'pt-BR' ? 'TODOS' : 'ALL', ignoreStoreYear: state.ignoreStoreYear, allowAllYears: state.providers.length > 0, genreLabel: t('genre'), yearLabel: t('year'), sort: effectiveSort(), sortChoices: sortOptionsForContext().map((value) => [value, t(SORT_LABEL_KEYS[value])]), sortLabel: t('sort') },
         onConfigure: (draft) => {
           const genreIndex = genres.findIndex((genre) => genreLabel(genre) === draft.genre);
-          const genreChanged = genreIndex !== state.genreIndex;
+          // On a credit stand the plaque's genre field shows the stand label ("Estante: Fulano"),
+          // which matches no aisle genre. That means "genre untouched", not an invalid aisle: a -1
+          // here used to be written as state.genreIndex and break every later shelf load.
+          const genreChanged = genreIndex !== -1 && genreIndex !== state.genreIndex;
           const yearChanged = clampStoreYear(draft.year) !== state.year;
           const sortChanged = normalizeSort(draft.sort) !== state.sort;
           // The plaque is the 3D aisle menu: applying it leaves a credit stand the same way the 2D
           // pickers do, otherwise the shelf stays pinned to the person.
           if (genreChanged || yearChanged || sortChanged) leaveCreditStand();
           setYear(draft.year, false);
-          selectGenre(genreIndex, false);
+          if (genreIndex !== -1) selectGenre(genreIndex, false);
           setSort(draft.sort, false);
           setIgnoreStoreYear(draft.ignoreStoreYear, false);
           loadShelf();
