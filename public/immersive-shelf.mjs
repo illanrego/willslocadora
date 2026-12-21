@@ -105,6 +105,7 @@ export function createImmersiveShelf({ container, titles = [], genre, year, type
     });
   }
   function editPlaque(field) {
+    if (field === 'sort' && !(plaqueOptions.sortChoices || []).length) return;
     closePlaqueEditor();
     const element = document.createElement('div');
     element.className = 'plaque-field-editor';
@@ -164,12 +165,13 @@ export function createImmersiveShelf({ container, titles = [], genre, year, type
     context.textBaseline = 'middle';
     context.font = '900 56px Impact, Arial, sans-serif';
     context.fillText(draft.genre.toUpperCase(), 290, 70, 460);
-    const sortChoice = (plaqueOptions.sortChoices || []).find(([value]) => value === draft.sort);
+    const sortChoices = plaqueOptions.sortChoices || [];
+    const sortChoice = sortChoices.find(([value]) => value === draft.sort);
     context.font = '900 44px Impact, Arial, sans-serif';
-    context.fillText(String(sortChoice ? sortChoice[1] : draft.sort).toUpperCase(), 780, 70, 300);
+    if (sortChoices.length) context.fillText(String(sortChoice ? sortChoice[1] : draft.sort).toUpperCase(), 780, 70, 300);
     context.font = '900 64px Arial';
     context.fillText('‹', 45, 70); context.fillText('›', 535, 70);
-    context.fillText('‹', 585, 70); context.fillText('›', 965, 70);
+    if (sortChoices.length) { context.fillText('‹', 585, 70); context.fillText('›', 965, 70); }
     context.fillText('‹', 55, 174); context.fillText('›', 500, 174);
     context.font = draft.ignoreStoreYear ? '900 30px Arial' : '900 76px Courier New';
     context.fillText(draft.ignoreStoreYear ? plaqueOptions.allYears : String(draft.year), 278, 174, 360);
@@ -795,7 +797,8 @@ export function createImmersiveShelf({ container, titles = [], genre, year, type
       const y = (1 - plaque.uv.y) * 240;
       if (y < 120) {
         if (x > 65 && x < 515) { editPlaque('genre'); return; }
-        if (x > 630 && x < 930) { editPlaque('sort'); return; }
+        // A person stand carries no sort field; the plaque leaves that region inert.
+        if ((plaqueOptions.sortChoices || []).length && x > 630 && x < 930) { editPlaque('sort'); return; }
         if (x < 560) {
           const choices = plaqueOptions.genres;
           const index = choices.indexOf(draft.genre);

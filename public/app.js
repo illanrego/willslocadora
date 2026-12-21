@@ -57,10 +57,10 @@
     return Number.isInteger(index) && index >= 0 && index < genres.length ? index : 0;
   }
 
-  // Year is a person-stand order (a filmography reads well chronologically); a genre aisle keeps
-  // relevance or rating, so the year choice is stripped from that context.
+  // Genre aisles offer relevance, year and rating. A person stand has no sort control: the
+  // filmography always arrives in relevance order, and its plaque hides the sort field.
   function sortOptionsForContext() {
-    return state.credit ? SORT_OPTIONS : SORT_OPTIONS.filter((value) => value !== 'year');
+    return state.credit ? [] : SORT_OPTIONS;
   }
 
   function effectiveSort() {
@@ -973,14 +973,18 @@
   function syncSortControls() {
     const select = $('#sort-select');
     if (!select) return;
+    const options = sortOptionsForContext();
     const current = effectiveSort();
-    select.replaceChildren(...sortOptionsForContext().map((value) => {
+    select.replaceChildren(...options.map((value) => {
       const option = document.createElement('option');
       option.value = value;
       option.textContent = t(SORT_LABEL_KEYS[value]);
       return option;
     }));
     select.value = current;
+    // A person stand has no sort: hide the whole field (the [hidden] rule wins over the grid).
+    const field = select.closest('.browse-sort-select');
+    if (field) field.hidden = options.length === 0;
   }
 
   function setSort(value, reload = true) {
@@ -1082,7 +1086,9 @@
     const pickedYear = $('#store-year-select').value;
     const year = pickedYear === '' ? state.year : pickedYear;
     const genreIndex = Number($('#genre-select').value);
-    const sort = normalizeSort($('#sort-select').value);
+    // On a credit stand the sort field is hidden (no options): do not treat its empty value as a
+    // sort change and do not clobber the aisle's saved sort preference.
+    const sort = sortOptionsForContext().length ? normalizeSort($('#sort-select').value) : state.sort;
     const yearChanged = clampStoreYear(year) !== state.year;
     const genreChanged = genreIndex !== state.genreIndex;
     const sortChanged = sort !== state.sort;
@@ -1390,13 +1396,14 @@
           // here used to be written as state.genreIndex and break every later shelf load.
           const genreChanged = genreIndex !== -1 && genreIndex !== state.genreIndex;
           const yearChanged = clampStoreYear(draft.year) !== state.year;
-          const sortChanged = normalizeSort(draft.sort) !== state.sort;
+          const sortOptions = sortOptionsForContext();
+          const sortChanged = sortOptions.length > 0 && normalizeSort(draft.sort) !== state.sort;
           // The plaque is the 3D aisle menu: applying it leaves a credit stand the same way the 2D
           // pickers do, otherwise the shelf stays pinned to the person.
           if (genreChanged || yearChanged || sortChanged) leaveCreditStand();
           setYear(draft.year, false);
           if (genreIndex !== -1) selectGenre(genreIndex, false);
-          setSort(draft.sort, false);
+          if (sortOptions.length > 0) setSort(draft.sort, false);
           setIgnoreStoreYear(draft.ignoreStoreYear, false);
           loadShelf();
         },
@@ -1574,13 +1581,13 @@
     const yearLabel = state.ignoreStoreYear ? t('allYears') : `${state.year - 19}–${state.year}`;
     // The available sort choices follow the context: year is a person-stand order only.
     syncSortControls();
-    const sortCaption = `${t('sort')}: ${t(SORT_LABEL_KEYS[effectiveSort()])}`;
+    const sortCaption = state.credit ? '' : `${t('sort')}: ${t(SORT_LABEL_KEYS[effectiveSort()])}`;
     const credit = state.credit;
     // A person stand is always movies + series; the aisle is mixed only when the visitor opted in.
     const mixedCaption = credit || state.series ? ` · ${t('shelfMixed')}` : '';
     if (credit) {
       $('#shelf-title').textContent = `${t('creditStand')}: ${credit.name}`;
-      $('#shelf-caption').textContent = `${creditRoleLabel(credit)} · ${yearLabel} · ${sortCaption}${mixedCaption}`;
+      $('#shelf-caption').textContent = `${creditRoleLabel(credit)} · ${yearLabel}${mixedCaption}`;
     } else {
       $('#shelf-title').textContent = genreLabel(genre);
       $('#shelf-caption').textContent = `${t('aisle')} ${aisle} · ${providerLabel ? `${yearLabel} · ${providerLabel} · BR` : `${t('allCatalogues')} · ${yearLabel}`} · ${sortCaption}${mixedCaption}`;

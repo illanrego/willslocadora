@@ -23,19 +23,23 @@ test('the 2D browse menu carries a sort select applied by Ir, never on its own',
   assert.doesNotMatch(app, /\$\('#sort-select'\)\.addEventListener\('change'/);
 });
 
-test('the sort choices follow the context: year is a person-stand order only', () => {
-  assert.match(app, /function sortOptionsForContext\(\) \{\s*return state\.credit \? SORT_OPTIONS : SORT_OPTIONS\.filter\(\(value\) => value !== 'year'\);\s*\}/);
+test('the sort choices follow the context: no sort on a person stand, three options on an aisle', () => {
+  assert.match(app, /function sortOptionsForContext\(\) \{\s*return state\.credit \? \[\] : SORT_OPTIONS;\s*\}/);
   assert.match(app, /function effectiveSort\(\) \{\s*return sortOptionsForContext\(\)\.includes\(state\.sort\) \? state\.sort : 'relevance';\s*\}/);
-  // The select is rebuilt from the context on every shelf load, so the option set always matches.
+  // The select is rebuilt from the context on every shelf load, and the whole field is hidden when
+  // there are no options (a person stand has no sort).
   const body = functionBody(app, 'function syncSortControls()');
-  assert.match(body, /select\.replaceChildren\(\.\.\.sortOptionsForContext\(\)\.map\(/);
+  assert.match(body, /const options = sortOptionsForContext\(\);/);
+  assert.match(body, /select\.replaceChildren\(\.\.\.options\.map\(/);
   assert.match(body, /select\.value = current;/);
+  assert.match(body, /const field = select\.closest\('\.browse-sort-select'\);/);
+  assert.match(body, /if \(field\) field\.hidden = options\.length === 0;/);
   assert.match(functionBody(app, 'async function loadShelf('), /syncSortControls\(\);/);
 });
 
 test('applyNormalMenuFilters reads the sort select, applies it, and leaves a credit stand', () => {
   const body = functionBody(app, 'function applyNormalMenuFilters()');
-  assert.match(body, /const sort = normalizeSort\(\$\('#sort-select'\)\.value\);/);
+  assert.match(body, /const sort = sortOptionsForContext\(\)\.length \? normalizeSort\(\$\('#sort-select'\)\.value\) : state\.sort;/);
   assert.match(body, /const sortChanged = sort !== state\.sort;/);
   assert.match(body, /if \(!yearChanged && !genreChanged && !sortChanged\) return;/);
   assert.match(body, /leaveCreditStand\(\);/);
@@ -62,29 +66,33 @@ test('loadShelf sends the effective sort on both the shelf and the credit-stand 
   assert.match(shelfLine, /sort: effectiveSort\(\)/);
 });
 
-test('the shelf caption shows the active sort for aisles and credit stands', () => {
+test('the shelf caption shows the active sort for aisles but never for a person stand', () => {
   const body = functionBody(app, 'async function loadShelf(');
-  assert.match(body, /const sortCaption = `\$\{t\('sort'\)\}: \$\{t\(SORT_LABEL_KEYS\[effectiveSort\(\)\]\)\}`;/);
+  assert.match(body, /const sortCaption = state\.credit \? '' : `\$\{t\('sort'\)\}: \$\{t\(SORT_LABEL_KEYS\[effectiveSort\(\)\]\)\}`;/);
   assert.match(body, /const mixedCaption = credit \|\| state\.series \? ` · \$\{t\('shelfMixed'\)\}` : '';/);
-  assert.match(body, /\$\('#shelf-caption'\)\.textContent = `\$\{creditRoleLabel\(credit\)\} · \$\{yearLabel\} · \$\{sortCaption\}\$\{mixedCaption\}`;/);
+  assert.match(body, /\$\('#shelf-caption'\)\.textContent = `\$\{creditRoleLabel\(credit\)\} · \$\{yearLabel\}\$\{mixedCaption\}`;/);
   assert.match(body, /\$\('#shelf-caption'\)\.textContent = `\$\{t\('aisle'\)\} \$\{aisle\}[\s\S]*?· \$\{sortCaption\}\$\{mixedCaption\}`;/);
 });
 
-test('the 3D plaque exposes a third sort field wired to the same setSort', () => {
+test('the 3D plaque exposes a third sort field wired to the same setSort, hidden on a person stand', () => {
   // The plaque draft and editor know about the sort field and its localized choices.
   assert.match(immersive, /let draft = \{ genre, year, ignoreStoreYear: Boolean\(plaqueOptions\?\.ignoreStoreYear\), sort: plaqueOptions\?\.sort \|\| 'relevance' \};/);
   assert.match(immersive, /const choices = field === 'sort' \? \(plaqueOptions\.sortChoices \|\| \[\]\) : plaqueOptions\.genres\.map\(\(value\) => \[value, value\]\);/);
-  // The current choice is drawn on the plaque texture.
-  assert.match(immersive, /context\.fillText\(String\(sortChoice \? sortChoice\[1\] : draft\.sort\)\.toUpperCase\(\), 780, 70, 300\);/);
-  // Clicking the sort region opens the editor; the arrows cycle the choice.
-  assert.match(immersive, /if \(x > 630 && x < 930\) \{ editPlaque\('sort'\); return; \}/);
+  // A person stand passes an empty sortChoices list: the plaque does not paint or open the sort field.
+  assert.match(immersive, /const sortChoices = plaqueOptions\.sortChoices \|\| \[\];/);
+  assert.match(immersive, /if \(sortChoices\.length\) context\.fillText\(String\(sortChoice \? sortChoice\[1\] : draft\.sort\)\.toUpperCase\(\), 780, 70, 300\);/);
+  assert.match(immersive, /if \(sortChoices\.length\) \{ context\.fillText\('‹', 585, 70\); context\.fillText\('›', 965, 70\); \}/);
+  assert.match(immersive, /if \(field === 'sort' && !\(plaqueOptions\.sortChoices \|\| \[\]\)\.length\) return;/);
+  // Clicking the sort region opens the editor only when the context offers sorts; the arrows cycle the choice.
+  assert.match(immersive, /if \(\(plaqueOptions\.sortChoices \|\| \[\]\)\.length && x > 630 && x < 930\) \{ editPlaque\('sort'\); return; \}/);
   assert.match(immersive, /const choices = \(plaqueOptions\.sortChoices \|\| \[\]\)\.map\(\(\[value\]\) => value\);/);
   // Visual refreshes carry the sort value and localized labels.
   assert.match(immersive, /if \(plaqueOptions && Array\.isArray\(nextVisuals\.sortChoices\)\) plaqueOptions\.sortChoices = nextVisuals\.sortChoices;/);
   assert.match(immersive, /if \(typeof nextVisuals\.sort === 'string'\) draft\.sort = nextVisuals\.sort;/);
-  // app.js mounts the plaque with the context's sort field and applies it through setSort.
+  // app.js mounts the plaque with the context's sort field and applies it through setSort, ignoring
+  // sort on a stand where the option list is empty.
   assert.match(app, /plaqueOptions: \{[\s\S]*?sort: effectiveSort\(\), sortChoices: sortOptionsForContext\(\)\.map\(\(value\) => \[value, t\(SORT_LABEL_KEYS\[value\]\)\]\), sortLabel: t\('sort'\) \}/);
-  assert.match(app, /onConfigure: \(draft\) => \{[\s\S]*?const sortChanged = normalizeSort\(draft\.sort\) !== state\.sort;[\s\S]*?if \(genreChanged \|\| yearChanged \|\| sortChanged\) leaveCreditStand\(\);[\s\S]*?setSort\(draft\.sort, false\);/);
+  assert.match(app, /onConfigure: \(draft\) => \{[\s\S]*?const sortOptions = sortOptionsForContext\(\);[\s\S]*?const sortChanged = sortOptions\.length > 0 && normalizeSort\(draft\.sort\) !== state\.sort;[\s\S]*?if \(genreChanged \|\| yearChanged \|\| sortChanged\) leaveCreditStand\(\);[\s\S]*?if \(sortOptions\.length > 0\) setSort\(draft\.sort, false\);/);
   assert.match(app, /sort: effectiveSort\(\), sortChoices: sortOptionsForContext\(\)\.map\(\(value\) => \[value, t\(SORT_LABEL_KEYS\[value\]\)\]\) \}/);
 });
 
