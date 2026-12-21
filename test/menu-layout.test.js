@@ -167,9 +167,12 @@ test('Minha conta is a floating destination on the immersive shelf, not a HUD me
   assert.match(css, /\.immersive-account-button/);
 });
 
-test('immersive button hover keeps each destination color instead of replacing it with red', () => {
-  assert.match(css, /\.immersive-room button:hover, \.immersive-room button:focus-visible \{[\s\S]*background: var\(--control-fill, #73c5ba\) !important;[\s\S]*filter: brightness\(1\.14\) saturate\(1\.06\);/);
-  assert.match(css, /\.immersive-room \.immersive-basket-button:hover \.immersive-basket-label,[\s\S]*color: inherit !important;/);
+test('immersive controls share one blue palette and turn yellow on hover', () => {
+  assert.match(css, /Home 3D control palette/);
+  assert.match(css, /\.immersive-room button:hover,\n\.immersive-room button:focus-visible,\n\.balcony-room button:hover,\n\.balcony-room button:focus-visible \{[\s\S]*background: var\(--yellow\) !important;/);
+  assert.match(css, /background: linear-gradient\(180deg, #2c4a73, var\(--app-blue\) 58%, #1e3453\) !important;/);
+  assert.match(css, /\.immersive-room \.immersive-hud:not\(\.is-collapsed\) #immersive-hud-toggle \{[\s\S]*background: #9e3634 !important;/);
+  assert.match(css, /--app-blue: #243e61;/);
 });
 
 test('return confirmation dialog is present in the markup', () => {

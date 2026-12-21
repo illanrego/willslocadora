@@ -9,6 +9,10 @@
   --yellow: #c99a2e;
   --blue: #101827;
   --blue-deep: #080d17;
+  /* The desktop app's brighter blue, used for 3D-screen controls. */
+  --app-blue: #243e61;
+  --app-blue-deep: #172c49;
+  --app-blue-edge: #3f526b;
   --cyan: #c99a2e;
   --paper: #e7d8b1;
   --cream: #e7d8b1;
@@ -1830,4 +1834,171 @@ body[data-store-mode="balcony"] .store-dock { bottom: max(8.5rem, calc(env(safe-
   .balcony-hud #balcony-panel-open svg { width: 18px; height: 18px; flex-basis: 18px; }
   .balcony-member-actions { left: 50%; right: auto; width: min(224px, calc(100% - 1.1rem)); transform: translateX(-50%); padding: .2rem; gap: .25rem; border-radius: 9px; }
   .balcony-room .balcony-member-actions button { min-height: 40px; padding: .4rem .6rem; font-size: .58rem; }
+}
+
+/* Home 3D control palette: the app's brighter blue, yellow and red on the site's own window style.
+   One shape (4px corners, 2px edge, hard offset shadow) and three states replace the mixed
+   teal/maroon/gold/green destination colours of the 3D screens: blue is the resting control,
+   yellow is hover/active, red is reserved for closing and destructive actions. */
+.immersive-room .immersive-hud:not(.is-collapsed),
+.immersive-room .immersive-browse-panel,
+.balcony-room .balcony-hud,
+.balcony-room .scene-inspection-controls {
+  border: 2px solid #b78636;
+  border-radius: 9px;
+  background:
+    linear-gradient(rgba(33,25,20,.96), rgba(24,17,14,.98)),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(231,216,177,.06) 4px);
+  box-shadow: 0 0 0 3px #17110e, 0 0 0 5px rgba(231,216,177,.16), 0 14px 34px rgba(0,0,0,.5);
+}
+.immersive-room .immersive-browse-panel summary {
+  color: var(--cream);
+  background: linear-gradient(135deg, #2f5584, var(--app-blue) 55%, var(--app-blue-deep));
+  border-bottom: 3px solid var(--red);
+  border-radius: 6px 6px 0 0;
+}
+
+/* One control shape for every 3D button. */
+.immersive-room button,
+.balcony-room button { border-radius: 4px !important; }
+
+.immersive-room .immersive-basket-button,
+.immersive-room .immersive-balcony-button,
+.immersive-room .immersive-account-button,
+.immersive-room .immersive-2d-button,
+.immersive-room .immersive-zoom button,
+.immersive-room .immersive-stand-button,
+.immersive-room #immersive-hud-toggle,
+.immersive-room .immersive-hud-strip > button,
+.immersive-room .immersive-menu-actions button,
+.immersive-room .immersive-settings button,
+.balcony-room .balcony-hud button,
+.balcony-room .balcony-member-actions button,
+.balcony-room .scene-inspection-controls button {
+  color: var(--cream) !important;
+  background: linear-gradient(180deg, #2c4a73, var(--app-blue) 58%, #1e3453) !important;
+  border: 2px solid var(--app-blue-edge) !important;
+  border-radius: 4px !important;
+  box-shadow: 3px 4px 0 #0b1220, inset 0 1px 0 rgba(255,255,255,.12) !important;
+  font-weight: 900;
+}
+
+/* Hover and keyboard focus: the app's yellow press state, never another accent colour. */
+.immersive-room button:hover,
+.immersive-room button:focus-visible,
+.balcony-room button:hover,
+.balcony-room button:focus-visible {
+  color: #17120f !important;
+  background: var(--yellow) !important;
+  border-color: #ffe178 !important;
+  filter: brightness(1.04);
+  transform: translateY(-2px);
+  outline: 2px solid var(--cream);
+  outline-offset: 2px;
+}
+
+/* Open panels read as pressed controls. */
+.immersive-room .immersive-hud button[aria-expanded="true"]:not(#immersive-hud-toggle),
+.immersive-room .immersive-hud button[aria-pressed="true"] {
+  color: #17120f !important;
+  background: var(--yellow) !important;
+  border-color: #ffe178 !important;
+}
+
+/* The open menu's close X is the window's red close button, like the search dialog. */
+.immersive-room .immersive-hud:not(.is-collapsed) #immersive-hud-toggle {
+  color: #fff4d1 !important;
+  background: #9e3634 !important;
+  border-color: #e7d8b1 !important;
+  box-shadow: 3px 4px 0 #3a1213, inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+.immersive-room .immersive-hud:not(.is-collapsed) #immersive-hud-toggle:hover,
+.immersive-room .immersive-hud:not(.is-collapsed) #immersive-hud-toggle:focus-visible {
+  color: #fff4d1 !important;
+  background: #b53b33 !important;
+  border-color: #e7d8b1 !important;
+}
+
+/* Genre · year confirmation keeps the yellow call to action. */
+.immersive-room #immersive-go {
+  color: #17120f !important;
+  background: linear-gradient(180deg, #ffe178, var(--yellow) 60%, #e6b92f) !important;
+  border: 2px solid #ffe178 !important;
+  border-radius: 4px !important;
+  box-shadow: 3px 4px 0 #7d5e00;
+}
+
+/* Fields are paper with the app's blue ink, matching the desktop browse bar. */
+.immersive-room .immersive-picker select,
+.immersive-room .immersive-picker input,
+.immersive-room .audio-setting select,
+.immersive-room .immersive-browse-panel select {
+  color: var(--app-blue-deep) !important;
+  background: var(--paper) !important;
+  border: 2px solid #8a6a43 !important;
+  border-radius: 4px !important;
+  font-weight: 900;
+}
+.immersive-room select option { color: var(--app-blue-deep); background: var(--paper); }
+
+/* Provider chips: blue when off, yellow when on. */
+.immersive-room .immersive-provider-picker .provider-checkboxes label {
+  color: var(--cream) !important;
+  background: var(--app-blue) !important;
+  border: 2px solid var(--app-blue-edge) !important;
+  border-radius: 4px !important;
+  box-shadow: 2px 2px 0 #0b1220;
+  font-weight: 900;
+}
+.immersive-room .immersive-provider-picker .provider-checkboxes label:has(input:checked) {
+  color: #17120f !important;
+  background: var(--yellow) !important;
+  border-color: #ffe178 !important;
+}
+.immersive-room .provider-checkboxes input { accent-color: var(--yellow); }
+.immersive-room .immersive-ignore-year {
+  color: var(--cream);
+  background: var(--app-blue);
+  border: 2px solid var(--app-blue-edge);
+  border-radius: 4px;
+  box-shadow: 2px 2px 0 #0b1220;
+}
+.immersive-room .immersive-ignore-year:has(input:checked) {
+  color: #17120f;
+  background: var(--yellow);
+  border-color: #ffe178;
+}
+
+/* Settings sheet sits on the same brown window instead of navy tiles. */
+.immersive-room .immersive-settings {
+  background: transparent;
+  border-top: 1px dashed rgba(231,216,177,.28);
+  gap: 0;
+}
+.immersive-room .immersive-settings .audio-setting {
+  background: transparent;
+  color: var(--cream);
+  border-bottom: 1px dashed rgba(231,216,177,.16);
+}
+.immersive-room #immersive-status { background: transparent; color: #d6ccb7; }
+
+/* Balcão keeps the same language; only the inspection close is red. */
+.balcony-room .balcony-hud p { color: var(--cream); }
+.balcony-room .scene-inspection-controls .scene-inspection-close {
+  color: #fff4d1 !important;
+  background: #9e3634 !important;
+  border-color: #e7d8b1 !important;
+}
+
+/* The site header band of the search window takes the app blue; the rest of the dialog stays as is. */
+.panel-header {
+  background: linear-gradient(135deg, #2f5584, var(--app-blue) 62%, var(--app-blue-deep));
+}
+
+@media (max-width: 600px) {
+  .immersive-room .immersive-primary-actions {
+    border: 1px solid #b78636;
+    border-radius: 8px;
+    background: rgba(24,17,14,.92);
+  }
 }
