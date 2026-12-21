@@ -2002,3 +2002,30 @@ body[data-store-mode="balcony"] .store-dock { bottom: max(8.5rem, calc(env(safe-
     background: rgba(24,17,14,.92);
   }
 }
+
+/* Carteirinha window: wider and airier on desktop instead of a cramped 820px column. */
+.member-dialog {
+  width: min(1120px, calc(100% - 1rem)) !important;
+  padding-inline: 1.75rem;
+  padding-bottom: 1.75rem;
+}
+.member-dialog .panel-header { margin-inline: -1.75rem; padding: 1.1rem 4.4rem .95rem 1.75rem; }
+.member-dialog .member-card { grid-template-columns: 84px repeat(2, minmax(0, 1fr)); gap: 1.25rem; padding: 1.3rem 1.4rem; }
+.member-dialog .member-card-mark { width: 76px; height: 76px; font-size: 1.75rem; }
+.member-dialog .member-card strong { font-size: 1.2rem; }
+.member-dialog .member-stats { gap: .9rem; margin: 1.4rem 0; }
+.member-dialog .member-stats div { padding: 1rem 1.1rem; }
+.member-dialog .member-stats strong { font-size: 1.8rem; }
+.member-dialog .account-saved-collections { gap: 1rem; margin: 1.4rem 0; }
+.member-dialog .account-saved-collection { padding: 1rem; }
+.member-dialog .account-section-heading h3 { font-size: 1.25rem; }
+.member-dialog .account-rentals { padding: 1.1rem; }
+.member-dialog #rental-limit-form > div { max-width: 26rem; }
+.member-dialog .account-streamings h3 { font-size: 1.2rem; }
+.member-dialog .account-history summary { padding: 1rem; font-size: 1rem; }
+@media (max-width: 600px) {
+  .member-dialog { padding-inline: 1rem; }
+  .member-dialog .panel-header { margin-inline: -1rem; padding: 1rem 3.6rem .9rem 1rem; }
+  .member-dialog .member-card { grid-template-columns: 64px repeat(2, minmax(0, 1fr)); gap: .8rem; }
+  .member-dialog .member-card-mark { width: 58px; height: 58px; font-size: 1.3rem; }
+}
