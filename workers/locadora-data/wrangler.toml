@@ -28,3 +28,9 @@ namespace_id = "24002"
 [[kv_namespaces]]
 binding = "CATALOGUE_POLICY"
 id = '7ea24df984de4c9c85dff23dd9ec22b7'
+
+# Rebuild the public catalogue policy snapshot from the database on a schedule so it can never
+# go stale or go missing and fail the public Worker closed. 06:41 UTC = 03:41 America/Sao_Paulo,
+# off the keep-alive's 06:17 UTC slot.
+[triggers]
+crons = ["41 6 * * *"]

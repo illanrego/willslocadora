@@ -651,3 +651,44 @@ test('rental API accepts ten distinct titles for database account-limit enforcem
   } }), { ALLOWED_ORIGINS: 'https://www.sitedoillan.com.br' });
   assert.equal(response.status, 201);
 });
+
+test('scheduled handler rebuilds the catalogue policy snapshot and never gives it an expiry', async () => {
+  const puts = [];
+  const env = {
+    CATALOGUE_POLICY: {
+      async get() { return null; },
+      async put(key, value, options) { puts.push({ key, value: JSON.parse(value), options }); },
+    },
+  };
+  const worker = createLocadoraDataWorker({
+    createRepository: () => ({ async listActiveCatalogueKeys() { return ['movie:603', 'series:1399']; } }),
+  });
+  const policy = await worker.scheduled({ cron: '* * * * *' }, env);
+  assert.equal(policy.version, 1);
+  assert.deepEqual(policy.activeKeys, ['movie:603', 'series:1399']);
+  const snapshot = puts.find((entry) => entry.key === 'catalogue-policy-v1');
+  assert.ok(snapshot, 'the policy snapshot is written');
+  assert.deepEqual(snapshot.value.activeKeys, ['movie:603', 'series:1399']);
+  assert.equal(snapshot.options, undefined, 'no expirationTtl: an expiring snapshot fails the public Worker closed');
+  const status = puts.find((entry) => entry.key === 'catalogue-policy-refresh-v1');
+  assert.equal(status.value.ok, true);
+  assert.equal(status.value.activeKeys, 2);
+});
+
+test('scheduled handler records a failed refresh in KV and rethrows', async () => {
+  const puts = [];
+  const env = {
+    CATALOGUE_POLICY: {
+      async get() { return null; },
+      async put(key, value) { puts.push({ key, value: JSON.parse(value) }); },
+    },
+  };
+  const worker = createLocadoraDataWorker({
+    createRepository: () => ({ async listActiveCatalogueKeys() { throw new Error('database offline'); } }),
+  });
+  await assert.rejects(() => worker.scheduled({ cron: '41 6 * * *' }, env), /database offline/);
+  const status = puts.find((entry) => entry.key === 'catalogue-policy-refresh-v1');
+  assert.equal(status.value.ok, false);
+  assert.equal(status.value.error, 'database offline');
+  assert.equal(puts.some((entry) => entry.key === 'catalogue-policy-v1'), false);
+});

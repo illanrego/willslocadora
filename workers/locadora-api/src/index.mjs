@@ -89,7 +89,8 @@ async function readCataloguePolicy(env) {
   let value;
   try { value = await env.CATALOGUE_POLICY.get(CATALOGUE_POLICY_KEY, 'json'); }
   catch (error) { console.error('catalogue policy read failed', error?.message || 'unknown KV error'); throw new Error('Catalogue policy unavailable'); }
-  if (!value || !Number.isInteger(Number(value.version)) || Number(value.version) < 0 || !Array.isArray(value.activeKeys)) throw new Error('Catalogue policy unavailable');
+  if (!value) { console.error('catalogue policy snapshot missing from KV'); throw new Error('Catalogue policy unavailable'); }
+  if (!Number.isInteger(Number(value.version)) || Number(value.version) < 0 || !Array.isArray(value.activeKeys)) { console.error('catalogue policy snapshot has an invalid shape'); throw new Error('Catalogue policy unavailable'); }
   const activeKeys = value.activeKeys.filter((key) => /^(movie|series):[1-9][0-9]*$/.test(key));
   return { version: Number(value.version), blocked: new Set(activeKeys) };
 }
@@ -663,10 +664,10 @@ export function createLocadoraWorker({ fetchImpl = fetch } = {}) {
         const allowed = await env.CATALOG_RATE_LIMITER.limit({ key: `${client}:${url.pathname}` });
         if (!allowed.success) return json({ error: 'Too many catalogue requests; try again shortly' }, 429, { ...policy.headers, 'cache-control': 'no-store', 'retry-after': '60' });
       }
+      if (url.pathname === '/v1/health') return json({ ok: true, service: 'locadora-api' }, 200, policy.headers);
       try {
         const cataloguePolicy = await readCataloguePolicy(env);
         url.searchParams.set('_policy', String(cataloguePolicy.version));
-        if (url.pathname === '/v1/health') return json({ ok: true, service: 'locadora-api' }, 200, policy.headers);
         if (url.pathname === '/v1/catalogue-policy') return json({ version: cataloguePolicy.version }, 200, { ...policy.headers, 'cache-control': 'no-store' });
         if (url.pathname === '/v1/watch-links') {
           const identity = watchIdentity(url.searchParams.get('type'), url.searchParams.get('id'));

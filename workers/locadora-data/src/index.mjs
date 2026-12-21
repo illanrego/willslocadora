@@ -9,6 +9,7 @@ const HISTORY_PAGE_SIZE = 20;
 const DEFAULT_RESEND_FROM = "Will's Locadora <contato@mail.sitedoillan.com.br>";
 const DEFAULT_ADMIN_EMAIL = 'emaildoillan@protonmail.com';
 export const CATALOGUE_POLICY_KEY = 'catalogue-policy-v1';
+export const CATALOGUE_POLICY_STATUS_KEY = 'catalogue-policy-refresh-v1';
 
 function allowedOrigins(value) {
   return new Set(String(value || '').split(',').map((origin) => origin.trim()).filter(Boolean));
@@ -327,7 +328,10 @@ export async function publishCataloguePolicy(repository, env) {
     console.warn('catalogue policy read failed before publish', error?.message || 'unknown KV error');
   }
   const policy = { version: previousVersion + 1, activeKeys, updatedAt: new Date().toISOString() };
-  await binding.put(CATALOGUE_POLICY_KEY, JSON.stringify(policy), { expirationTtl: 60 * 60 * 24 * 30 });
+  // No expirationTtl: the public Worker fails closed when this snapshot is missing, so letting
+  // the key expire silently takes the whole catalogue offline. It is refreshed by every admin
+  // block/restore and by the daily scheduled handler below.
+  await binding.put(CATALOGUE_POLICY_KEY, JSON.stringify(policy));
   return policy;
 }
 
@@ -965,6 +969,25 @@ export function createLocadoraDataWorker({ authenticate = authenticateBetterAuth
       } catch (error) {
         console.error('locadora-data request failed', error);
         return response(request, env, { error: error.message || 'The Locadora archive is unavailable', ...(error.code ? { code: error.code } : {}) }, error.status || 503);
+      }
+    },
+
+    // Keep the public catalogue policy snapshot fresh even when no admin moderation happened:
+    // rebuilds it from the database once a day (and on demand), so the snapshot can never be
+    // stale or go missing and take the public Worker down.
+    async scheduled(_event, env) {
+      const at = new Date().toISOString();
+      try {
+        const repository = createRepository(env);
+        const policy = await publishCataloguePolicy(repository, env);
+        await env.CATALOGUE_POLICY?.put?.(CATALOGUE_POLICY_STATUS_KEY, JSON.stringify({ ok: true, version: policy.version, activeKeys: policy.activeKeys?.length || 0, at }));
+        console.log('catalogue policy refreshed', policy.version, policy.activeKeys?.length || 0);
+        return policy;
+      } catch (error) {
+        const message = error?.message || 'unknown error';
+        await env.CATALOGUE_POLICY?.put?.(CATALOGUE_POLICY_STATUS_KEY, JSON.stringify({ ok: false, error: message, at }));
+        console.error('catalogue policy refresh failed', message);
+        throw error;
       }
     },
   };

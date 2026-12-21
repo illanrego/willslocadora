@@ -1,8 +1,12 @@
-name: Supabase keep-alive
+name: Supabase keep-alive and catalogue canary
 
 # Supabase pauses Free-plan projects that show low activity over 7 days.
 # /v1/public/milestones hits Postgres through the locadora-data Worker, so one
 # call a day counts as user database activity and keeps the project awake.
+# The catalogue job pings the public locadora-api Worker too: /v1/health proves
+# the Worker is up and /v1/catalogue-policy proves the KV policy snapshot the
+# catalogue routes depend on is readable (a missing snapshot fails closed and
+# returns 502 on every route).
 on:
   schedule:
     - cron: "17 6 * * *" # 03:17 America/Sao_Paulo
@@ -41,3 +45,29 @@ jobs:
             echo "::error::keep-alive failed: the data Worker did not answer 200 (Supabase paused, or the Worker is down)"
             exit 1
           fi
+
+  catalogue:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the public catalogue Worker and its policy snapshot
+        run: |
+          set -u
+          for url in https://locadora-api.willstartpage.workers.dev/v1/health https://locadora-api.willstartpage.workers.dev/v1/catalogue-policy; do
+            code=000
+            for attempt in 1 2 3; do
+              code=$(curl -sS -o body.json -w '%{http_code}' --max-time 30 "$url") || code=000
+              if [ "$code" = "200" ]; then
+                break
+              fi
+              echo "attempt $attempt: $url HTTP $code"
+              sleep 20
+            done
+            echo "$url -> HTTP $code"
+            head -c 300 body.json 2>/dev/null || true
+            echo
+            if [ "$code" != "200" ]; then
+              echo "::error::catalogue canary failed: $url did not answer 200 (Worker down or policy snapshot missing)"
+              exit 1
+            fi
+          done
