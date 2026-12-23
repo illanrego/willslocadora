@@ -4,20 +4,13 @@ import assert from 'node:assert/strict';
 import { createLocadoraWorker } from '../workers/locadora-api/src/index.mjs';
 
 const env = {
-  ALLOWED_ORIGINS: 'https://will.github.io,http://127.0.0.1:4173,null',
+  ALLOWED_ORIGINS: 'https://will.github.io,http://127.0.0.1:4173',
   TMDB_API_KEY: 'test-key',
 };
 
 function context() {
   return { waitUntil() {} };
 }
-
-test('Worker allows the exact null origin emitted by signed Samsung widgets', async () => {
-  const worker = createLocadoraWorker({ fetchImpl: async () => Response.json({ title: 'The Matrix' }) });
-  const response = await worker.fetch(new Request('https://api.example/v1/health', { headers: { origin: 'null' } }), env);
-  assert.equal(response.status, 200);
-  assert.equal(response.headers.get('access-control-allow-origin'), 'null');
-});
 
 test('public worker exposes the Brazil provider registry with exact CORS', async () => {
   const worker = createLocadoraWorker({ fetchImpl: async () => { throw new Error('not needed'); } });
