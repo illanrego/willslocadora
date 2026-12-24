@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "build:pages": "node scripts/build-pages.mjs"
+    "build:pages": "node scripts/build-pages.mjs",
+    "build:tv": "node scripts/build-tv.mjs",
+    "test:tv": "node --test test/tv-*.test.mjs"
   },
   "engines": {
     "node": ">=18"

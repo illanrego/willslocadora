@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Will's Locadora</title>
+  <link rel="stylesheet" href="./tv.css">
+</head>
+<body>
+  <div id="boot" class="boot" role="status">
+    <strong>Will's Locadora</strong>
+    <span id="boot-status">Abrindo a loja…</span>
+  </div>
+
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <div class="brand">Will's Locadora</div>
+      <div class="shelf-info">
+        <h1 id="shelf-title">—</h1>
+        <span id="shelf-caption" class="caption"></span>
+      </div>
+      <nav class="topbar-actions" aria-label="Menu">
+        <button id="open-picker" type="button">Estante</button>
+        <button id="open-search" type="button">Buscar</button>
+      </nav>
+    </header>
+
+    <main class="stage">
+      <section id="grid" class="grid" aria-label="Fitas da estante"></section>
+      <p id="stage-message" class="stage-message" role="status" hidden></p>
+    </main>
+
+    <footer class="hintbar">
+      <div class="focused">
+        <strong id="focused-title"></strong>
+        <span id="focused-meta"></span>
+      </div>
+      <div class="pager">
+        <button id="prev-page" class="page" type="button" aria-label="Página anterior">‹</button>
+        <span id="page-indicator" class="page-indicator">1/1</span>
+        <button id="next-page" class="page" type="button" aria-label="Próxima página">›</button>
+      </div>
+    </footer>
+  </div>
+
+  <dialog id="title-dialog" class="sheet title-sheet">
+    <div class="sheet-body">
+      <img id="detail-poster" class="detail-poster" alt="">
+      <div class="detail-copy">
+        <span class="eyebrow">Fita selecionada</span>
+        <h2 id="detail-name"></h2>
+        <p id="detail-meta" class="detail-meta"></p>
+        <p id="detail-description" class="detail-description"></p>
+        <p id="detail-providers" class="detail-providers" hidden></p>
+        <div class="detail-actions">
+          <button id="watch-stremio" class="primary" type="button">Assistir no Stremio</button>
+          <button id="close-title" class="secondary" type="button">Voltar</button>
+        </div>
+        <p id="detail-status" class="status" role="status" aria-live="polite"></p>
+      </div>
+    </div>
+  </dialog>
+
+  <dialog id="picker-dialog" class="sheet picker-sheet">
+    <div class="sheet-head">
+      <h2>Escolher estante</h2>
+      <button class="secondary" type="button" data-close="picker-dialog">Voltar</button>
+    </div>
+    <p class="field-label">Gênero</p>
+    <div id="genre-options" class="genre-options" role="group" aria-label="Gênero"></div>
+    <p class="field-label">Ano da loja</p>
+    <div class="year-row">
+      <button id="year-back10" class="secondary year-step" type="button" aria-label="Dez anos antes">−10</button>
+      <button id="year-prev" class="secondary year-step" type="button" aria-label="Ano anterior">‹</button>
+      <strong id="year-value">—</strong>
+      <button id="year-next" class="secondary year-step" type="button" aria-label="Próximo ano">›</button>
+      <button id="year-forward10" class="secondary year-step" type="button" aria-label="Dez anos depois">+10</button>
+    </div>
+    <div class="sheet-actions">
+      <button id="apply-shelf" class="primary" type="button">Abrir estante</button>
+    </div>
+  </dialog>
+
+  <dialog id="search-dialog" class="sheet search-sheet">
+    <div class="sheet-head">
+      <h2>Buscar título</h2>
+      <button class="secondary" type="button" data-close="search-dialog">Voltar</button>
+    </div>
+    <form id="search-form" class="search-form">
+      <input id="search-input" type="search" placeholder="Nome do filme…" autocomplete="off" maxlength="80" aria-label="Nome do filme">
+      <button class="primary" type="submit">Buscar</button>
+    </form>
+    <p id="search-status" class="status" role="status" aria-live="polite"></p>
+    <div id="search-results" class="search-results"></div>
+  </dialog>
+
+  <script>
+    (function () {
+      function fail(reason) {
+        var boot = document.getElementById('boot');
+        var status = document.getElementById('boot-status');
+        if (boot) boot.hidden = false;
+        if (status) status.textContent = 'Falha ao abrir a loja: ' + String(reason || 'erro desconhecido');
+      }
+      window.addEventListener('error', function (event) { fail(event.message); });
+      window.addEventListener('unhandledrejection', function (event) { fail(event.reason && event.reason.message ? event.reason.message : event.reason); });
+    }());
+  </script>
+  <script src="./app.js"></script>
+</body>
+</html>
